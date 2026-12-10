@@ -12,7 +12,7 @@
 
 import Foundation
 
-public struct LayerConfig: Equatable {
+public struct LayerConfig: Equatable, Sendable {
     public var bindings: [PhysicalKey: Action]
     public var led: LEDSetting?
 
@@ -22,7 +22,7 @@ public struct LayerConfig: Equatable {
     }
 }
 
-public struct Profile: Equatable {
+public struct Profile: Equatable, Sendable {
     public var layers: [LayerConfig]  // index 0 = layer 1
 
     public init(layers: [LayerConfig] = Array(repeating: LayerConfig(), count: 3)) {
@@ -194,7 +194,7 @@ public extension Profile {
 
 /// Reports to send for one layer, in the vendor app's order:
 /// LED record (slot 0) first, then bindings by ascending key id, then the save command.
-public struct LayerWrite: Equatable {
+public struct LayerWrite: Equatable, Sendable {
     public let layer: UInt8
     public let reports: [[UInt8]]
     public let labels: [String]

@@ -2,6 +2,10 @@
 
 Herramienta local para macOS que programa el mini teclado macro **EnergyFort AX18** (3 teclas + 1 perilla giratoria, USB VID `0x514C`, PID `0x8851`; la herramienta acepta solo ese PID). Incluye una app SwiftUI, **AX18 Controller** (bundle `dist/AX18 Controller.app`), y una CLI, `ax18`. La carpeta de datos guardados sigue siendo `~/Library/Application Support/AX18 Control`. Las asignaciones se guardan en el propio teclado, así que no hace falta que ningún software siga corriendo después de programarlo.
 
+## Descargar e instalar
+
+Descarga la última versión desde [Releases](https://github.com/pabhoz/AX18-Controller-for-Mac/releases/latest). La app no está notarizada por Apple, así que la primera apertura requiere pulsar «Abrir igualmente» en Ajustes del Sistema › Privacidad y seguridad. Guía paso a paso: [`docs/INSTALL.md`](docs/INSTALL.md).
+
 ## Capturas
 
 ![Panel multimedia](docs/images/media.png)
@@ -41,7 +45,15 @@ El manual pide instalar la app del fabricante, `MINI_KEYBOARD.app`. Antes de usa
 ./scripts/build-app.sh
 ```
 
-Genera `dist/AX18 Controller.app` (firma ad-hoc, solo para uso local) y `dist/ax18`.
+Genera `dist/AX18 Controller.app` (binario universal, firma ad-hoc, solo para uso local) y `dist/ax18`.
+
+Para preparar una versión publicable:
+
+```sh
+VERSION=0.1.0 ./scripts/package-release.sh
+```
+
+Compila la app universal, ejecuta `ax18-checks` y deja en `dist/` los dos zips y `SHA256SUMS.txt`.
 
 Desarrollo:
 

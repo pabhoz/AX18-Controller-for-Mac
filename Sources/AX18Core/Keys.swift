@@ -3,7 +3,7 @@
 
 import Foundation
 
-public struct Modifiers: OptionSet, Hashable {
+public struct Modifiers: OptionSet, Hashable, Sendable {
     public let rawValue: UInt8
     public init(rawValue: UInt8) { self.rawValue = rawValue }
 

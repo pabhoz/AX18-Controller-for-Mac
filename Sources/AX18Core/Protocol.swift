@@ -38,7 +38,7 @@ public enum AX18 {
 }
 
 /// Physical controls of the 3-key + 1-knob model ("3add1" in the vendor app).
-public enum PhysicalKey: UInt8, CaseIterable, Codable, Hashable {
+public enum PhysicalKey: UInt8, CaseIterable, Codable, Hashable, Sendable {
     case key1 = 1, key2 = 2, key3 = 3
     case knobLeft = 16, knobPress = 17, knobRight = 18
 
@@ -59,7 +59,7 @@ public enum PhysicalKey: UInt8, CaseIterable, Codable, Hashable {
     }
 }
 
-public struct KeyStroke: Equatable, Hashable {
+public struct KeyStroke: Equatable, Hashable, Sendable {
     public var modifiers: Modifiers
     public var key: UInt8  // HID keyboard usage; 0 = modifiers only
     public init(modifiers: Modifiers = [], key: UInt8) {
@@ -71,7 +71,7 @@ public struct KeyStroke: Equatable, Hashable {
     public var isEmpty: Bool { key == 0 && modifiers.isEmpty }
 }
 
-public enum MouseAction: Equatable, Hashable, CaseIterable {
+public enum MouseAction: Equatable, Hashable, CaseIterable, Sendable {
     case leftClick, rightClick, middleClick
     case wheelUp, wheelDown
     case ctrlWheelUp, ctrlWheelDown
@@ -96,17 +96,17 @@ public enum MouseAction: Equatable, Hashable, CaseIterable {
     }
 }
 
-public enum Action: Equatable, Hashable {
+public enum Action: Equatable, Hashable, Sendable {
     case keys([KeyStroke])  // one stroke = combo, several = macro
     case media(UInt16)      // HID consumer-page usage
     case mouse(MouseAction)
 }
 
-public enum LEDColor: UInt8, CaseIterable, Codable {
+public enum LEDColor: UInt8, CaseIterable, Codable, Sendable {
     case red = 1, orange, yellow, green, cyan, blue, purple
 }
 
-public struct LEDSetting: Equatable, Hashable {
+public struct LEDSetting: Equatable, Hashable, Sendable {
     public var mode: UInt8  // 0...5
     public var color: LEDColor
     public init(mode: UInt8, color: LEDColor) {
@@ -204,7 +204,7 @@ public enum Report {
 }
 
 /// Layout reported by the device in reply to `Report.query()`.
-public struct DeviceLayout: Equatable {
+public struct DeviceLayout: Equatable, Sendable {
     public var keys: Int
     public var knobs: Int
 
