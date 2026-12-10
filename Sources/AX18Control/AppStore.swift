@@ -42,6 +42,8 @@ final class AppStore: ObservableObject {
 
     private var watcher: DeviceWatcher?
     private var keyMonitor: Any?
+    /// Screenshot mode (`-AX18Screenshot media|keys|led|log`): demo profile, nothing saved to disk.
+    private let screenshotMode = UserDefaults.standard.string(forKey: "AX18Screenshot")
     /// All device I/O runs here, one operation at a time, off the Swift concurrency pool.
     private let deviceQueue = DispatchQueue(label: "ax18.device", qos: .userInitiated)
     /// Bumped on every plug/unplug so late query results from an old connection are dropped.
@@ -59,9 +61,38 @@ final class AppStore: ObservableObject {
         if case .loaded(let w) = Self.load("written.json") { written = w } else { written = nil }
         lastError = startupError
         if let startupError { log.append(LogLine(kind: .error, text: "✕ " + startupError)) }
+        if let mode = screenshotMode {
+            prepareScreenshot(mode)
+        }
         watcher = DeviceWatcher { [weak self] present in
             Task { @MainActor in self?.deviceChanged(present) }
         }
+    }
+
+    /// Puts the window in a documented state for README screenshots. Uses a demo profile and
+    /// dry-run only, and disables persistence, so the user's saved profile is never touched.
+    private func prepareScreenshot(_ mode: String) {
+        func a(_ s: String) -> Action { try! ActionSyntax.parse(s) }
+        var demo = Profile.starter
+        demo[1].bindings[.key3] = try! ActionSyntax.parse(sequence: ["cmd+space", "t", "e", "r", "m", "enter"])
+        demo[2] = LayerConfig(bindings: [
+            .key1: a("cmd+z"), .key2: a("cmd+shift+z"), .key3: a("cmd+shift+4"),
+            .knobLeft: a("cmd+-"), .knobPress: a("cmd+0"), .knobRight: a("cmd+="),
+        ], led: LEDSetting(mode: 1, color: .purple))
+        profile = demo
+        written = nil
+        lastError = nil
+        log = []
+        dryRun = true
+        switch mode {
+        case "keys": select(.control(.key3))
+        case "led": selectLayer(2); select(.led)
+        case "log":
+            select(.control(.key1))
+            write()
+        default: select(.control(.knobRight))
+        }
+        if mode != "log" { dryRun = false }
     }
 
     // MARK: - Derived
@@ -317,6 +348,7 @@ final class AppStore: ObservableObject {
     }
 
     private func save(_ profile: Profile?, as name: String) {
+        guard screenshotMode == nil else { return }
         let url = Self.folder.appendingPathComponent(name)
         guard let profile else {
             try? FileManager.default.removeItem(at: url)

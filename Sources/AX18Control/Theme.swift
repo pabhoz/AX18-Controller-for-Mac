@@ -112,6 +112,8 @@ struct Chip: View {
             Text(text)
                 .font(Theme.mono(11, .semibold))
                 .tracking(0.6)
+                .lineLimit(1)
+                .fixedSize()
                 .foregroundStyle(on ? Theme.bg : Theme.dim)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)

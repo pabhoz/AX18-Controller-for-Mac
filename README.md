@@ -1,6 +1,24 @@
-# ax18-tool
+# AX18 Controller for Mac
 
-Herramienta local para macOS que programa el mini teclado macro **EnergyFort AX18** (3 teclas + 1 perilla giratoria, USB VID `0x514C`, PID `0x8851`; la herramienta acepta solo ese PID). Incluye una app SwiftUI (`AX18 Control`) y una CLI (`ax18`). Las asignaciones se guardan en el propio teclado, así que no hace falta que ningún software siga corriendo después de programarlo.
+Herramienta local para macOS que programa el mini teclado macro **EnergyFort AX18** (3 teclas + 1 perilla giratoria, USB VID `0x514C`, PID `0x8851`; la herramienta acepta solo ese PID). Incluye una app SwiftUI, **AX18 Controller** (bundle `dist/AX18 Controller.app`), y una CLI, `ax18`. La carpeta de datos guardados sigue siendo `~/Library/Application Support/AX18 Control`. Las asignaciones se guardan en el propio teclado, así que no hace falta que ningún software siga corriendo después de programarlo.
+
+## Capturas
+
+![Panel multimedia](docs/images/media.png)
+
+Perilla (giro derecho) con el panel Multimedia: Vol +.
+
+![Macro en la tecla 3](docs/images/keys.png)
+
+Tecla 3 con una macro de 6 pasos (⌘ espacio, t, e, r, m, ⏎) que abre Terminal.
+
+![Panel LED](docs/images/led.png)
+
+Capa 2 con atajos de deshacer/zoom y el panel LED (modo 1, morado).
+
+![Registro USB](docs/images/log.png)
+
+MODO PRUEBA: el registro USB muestra los bytes de cada capa sin enviarlos.
 
 ## Por qué existe
 
@@ -23,7 +41,7 @@ El manual pide instalar la app del fabricante, `MINI_KEYBOARD.app`. Antes de usa
 ./scripts/build-app.sh
 ```
 
-Genera `dist/AX18 Control.app` (firma ad-hoc, solo para uso local) y `dist/ax18`.
+Genera `dist/AX18 Controller.app` (firma ad-hoc, solo para uso local) y `dist/ax18`.
 
 Desarrollo:
 
@@ -47,6 +65,14 @@ swift run ax18 info
 - **Seguridad al escribir:** antes de cualquier escritura (app y `ax18 write`) la herramienta consulta el teclado y se niega a escribir salvo que reporte 3 teclas + 1 perilla; la respuesta debe empezar con `03 FB`. La consulta enviada al conectar queda en REGISTRO USB; las líneas TX se registran solo después de que IOKit acepta cada reporte. Todo el I/O del dispositivo corre en una única cola serial.
 - **Perfil:** se guarda solo en `~/Library/Application Support/AX18 Control/profile.json`, y solo si al recargarlo resulta idéntico. Si no se puede leer, se renombra a `profile.ilegible-<fecha>.json`, la app arranca con un perfil vacío y muestra un error (nunca recurre en silencio al perfil de ejemplo). Importar / exportar JSON con ⌘O / ⌘E; escribir con ⌘⏎.
 - **Permisos:** no requiere permiso de Input Monitoring, porque la interfaz de configuración es la página de proveedor `0xFF00`.
+
+### Modo captura
+
+Al lanzar el ejecutable con `-AX18Screenshot media|keys|led|log` se abre un perfil de demostración; nunca guarda a disco ni escribe al teclado (el modo `log` solo usa MODO PRUEBA). Se usó para generar las imágenes de este README, por ejemplo:
+
+```sh
+"dist/AX18 Controller.app/Contents/MacOS/AX18Control" -AX18Screenshot keys
+```
 
 ## CLI
 
@@ -110,3 +136,11 @@ Ejemplo completo en [`examples/perfil-ejemplo.json`](examples/perfil-ejemplo.jso
 - El protocolo se verificó solo con el PID `0x8851`; el `0x8850` que acepta la app del fabricante se descartó en esta herramienta hasta verificarlo.
 - No existe borrado de slots: lo ya guardado en el teclado solo se sobrescribe asignando otra acción.
 - El modo «macro con retardo» (tipo 5) de la app del fabricante no se decodificó.
+
+## Licencia
+
+GPL-3.0. Consulta [`LICENSE`](LICENSE).
+
+## Aviso
+
+Proyecto independiente, sin afiliación con EnergyFort ni con el fabricante del teclado; los nombres son de sus dueños y se usan solo para identificar el hardware compatible. El protocolo se reconstruyó para interoperabilidad mediante análisis estático; el repositorio no incluye código ni binarios del fabricante. Úsalo bajo tu propio riesgo: escribir al teclado cambia su memoria (se puede reprogramar).

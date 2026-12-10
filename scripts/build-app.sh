@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds "AX18 Control.app" into ./dist (release build, ad-hoc signed, local use only).
+# Builds "AX18 Controller.app" into ./dist (release build, ad-hoc signed, local use only).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 swift build -c release --product AX18Control
 swift build -c release --product ax18
 
-APP="dist/AX18 Control.app"
+APP="dist/AX18 Controller.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/AX18Control "$APP/Contents/MacOS/AX18Control"
@@ -17,8 +17,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>AX18 Control</string>
-  <key>CFBundleDisplayName</key><string>AX18 Control</string>
+  <key>CFBundleName</key><string>AX18 Controller</string>
+  <key>CFBundleDisplayName</key><string>AX18 Controller</string>
   <key>CFBundleIdentifier</key><string>local.ax18.control</string>
   <key>CFBundleExecutable</key><string>AX18Control</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -26,7 +26,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSHumanReadableCopyright</key><string>Herramienta local para el EnergyFort AX18.</string>
+  <key>NSHumanReadableCopyright</key><string>AX18 Controller for Mac · GPL-3.0</string>
 </dict>
 </plist>
 PLIST

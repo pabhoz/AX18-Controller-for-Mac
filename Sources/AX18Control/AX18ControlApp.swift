@@ -8,7 +8,7 @@ struct AX18ControlApp: App {
     @StateObject private var store = AppStore()
 
     var body: some Scene {
-        WindowGroup("AX18 Control") {
+        WindowGroup("AX18 Controller") {
             ContentView()
                 .environmentObject(store)
                 .preferredColorScheme(.dark)
