@@ -2,7 +2,7 @@
 
 # AX18 Controller for Mac
 
-Herramienta local para macOS que programa el mini teclado macro **EnergyFort AX18** (3 teclas + 1 perilla giratoria, USB VID `0x514C`, PID `0x8851`; la herramienta acepta solo ese PID). Incluye una app SwiftUI, **AX18 Controller** (bundle `dist/AX18 Controller.app`), y una CLI, `ax18`. La carpeta de datos guardados sigue siendo `~/Library/Application Support/AX18 Control`. Las asignaciones se guardan en el propio teclado, así que no hace falta que ningún software siga corriendo después de programarlo.
+Herramienta local para macOS que programa el mini teclado macro **EnergyFort AX18** (3 teclas + 1 perilla giratoria, USB VID `0x514C`, PID `0x8851`; la herramienta acepta solo ese PID). Incluye una app SwiftUI, **AX18 Controller** (bundle `dist/AX18 Controller.app`), y una CLI, `ax18`. La carpeta de datos guardados sigue siendo `~/Library/Application Support/AX18 Control`. En el modo CAPAS las asignaciones se guardan en el propio teclado, así que no hace falta que ningún software siga corriendo después de programarlo. El modo PERFILES (ver [Modo PERFILES](#modo-perfiles)) es la excepción: necesita la app abierta y el permiso de Accesibilidad.
 
 ## Descargar e instalar
 
@@ -25,6 +25,10 @@ Capa 2 con atajos de deshacer/zoom y el panel LED con la lista de modos con nomb
 ![Registro USB](docs/images/log.png)
 
 MODO PRUEBA: el registro USB muestra los bytes de cada capa sin enviarlos.
+
+![Modo PERFILES](docs/images/perfiles.png)
+
+Modo PERFILES: el perfil «Edición» (2 de 3) en el carril de perfiles.
 
 ## Por qué existe
 
@@ -52,7 +56,7 @@ Genera `dist/AX18 Controller.app` (binario universal, firma ad-hoc, solo para us
 Para preparar una versión publicable:
 
 ```sh
-VERSION=0.1.1 ./scripts/package-release.sh
+VERSION=0.2.0 ./scripts/package-release.sh
 ```
 
 Compila la app universal, ejecuta `ax18-checks` y deja en `dist/` los dos zips y `SHA256SUMS.txt`.
@@ -66,10 +70,11 @@ swift run ax18 info
 
 ## Usar la app
 
+- **Modo:** los chips **CAPAS / PERFILES** de la parte superior de la ventana eligen cómo se usa el teclado (ver [Modo PERFILES](#modo-perfiles)).
 - **Carriles de capa:** CAPA 01 / 02 / 03.
 - **Editar un control:** haz clic en una tecla, en su callout o en la perilla. Un control sin acción muestra «Sin cambiar» en el callout. En la perilla, el tercio izquierdo es *girar a la izquierda*, el centro es *presionar* y el tercio derecho es *girar a la derecha*.
 - **Pestañas del editor:**
-  - **TECLA:** captura una combinación (Esc cancela la captura; para asignar Escape, pon `"esc"` en un perfil importado; las teclas no soportadas muestran una pista). **+ PASO** agrega pasos para macros (hasta 20). Los chips de modificadores actúan sobre el último paso.
+  - **TECLA:** captura una combinación (Esc cancela la captura; para asignar Escape, pon `"esc"` en un perfil importado; las teclas no soportadas muestran una pista). **+ PASO** agrega pasos para macros (hasta 20). Los chips de modificadores actúan sobre el último paso. macOS se queda con algunos atajos del sistema (⌘⇧3/4/5…) antes de que la captura los vea; para esos, usa el campo **«o escribe: cmd+shift+4»**: **USAR** reemplaza la acción y **+** agrega un paso. Acepta la sintaxis de acciones (ver [Formato del perfil JSON](#formato-del-perfil-json)), macros separadas por comas (`cmd+space, t, enter`) y `media:` / `mouse:`.
   - **MEDIA:** teclas multimedia.
   - **MOUSE:** clics y rueda.
 - **LED:** botón al final del carril (modo 0–5, 7 colores). El panel lista los modos como «N · NOMBRE» en una sola columna (significados en [Modos de LED](#modos-de-led)). «NO CAMBIAR LA LUZ» deja el LED como esté; el perfil inicial de la primera ejecución tampoco toca el LED.
@@ -80,9 +85,39 @@ swift run ax18 info
 - **Perfil:** se guarda solo en `~/Library/Application Support/AX18 Control/profile.json`, y solo si al recargarlo resulta idéntico. Si no se puede leer, se renombra a `profile.ilegible-<fecha>.json`, la app arranca con un perfil vacío y muestra un error (nunca recurre en silencio al perfil de ejemplo). Importar / exportar JSON con ⌘O / ⌘E; escribir con ⌘⏎.
 - **Permisos:** no requiere permiso de Input Monitoring, porque la interfaz de configuración es la página de proveedor `0xFF00`.
 
+### Modo PERFILES
+
+El AX18 tiene 3 capas de hardware, pero no se decodificó ningún comando para cambiar la capa activa (el `SendLayer` de la app del fabricante solo cambia su propia pantalla). En el AX18 del autor el teclado siempre se comporta como capa 1 y no se conoce un interruptor físico de capa, así que los slots de las capas 2 y 3 podrían no usarse nunca. El modo PERFILES evita el problema cambiando de perfil por software.
+
+**Cómo funciona.** **PROGRAMAR ▸** escribe una sola vez un «puente» en las 3 capas de hardware: tecla 1→F13, tecla 2→F16, tecla 3→F17, perilla izquierda→F18, perilla presionar→F19, perilla derecha→F20 (se omiten F14 y F15 porque macOS los usa para el brillo de pantalla; F21–F24 no tienen código de tecla en macOS), más el LED del modo perfiles (un solo LED para todos los perfiles). La app registra esas teclas como atajos globales (Carbon: sin permisos, y las demás apps nunca las ven) y ejecuta la acción del perfil activo con eventos del sistema, lo que requiere el permiso de **Accesibilidad**. Detalle de los bytes: [`docs/PROTOCOL.md`](docs/PROTOCOL.md#puente-del-modo-perfiles).
+
+**Perfiles.** Tienen nombre, hasta 12. El carril de la izquierda los muestra (**+** agrega uno) y la barra superior tiene el campo de nombre, **DUPLICAR** y **BORRAR**. Se guardan en `~/Library/Application Support/AX18 Control/perfiles.json`, con la misma sintaxis de acciones que los perfiles de capa:
+
+```json
+{ "enabled": true, "active": 0,
+  "led": { "mode": 4, "color": "cyan" },
+  "profiles": [ { "name": "Música", "keys": { "key1": "media:prev" } } ] }
+```
+
+La primera vez que cambias a PERFILES, las capas actuales que tengan asignaciones se convierten en perfiles llamados «Capa N».
+
+**Cambiar de perfil.** Mantén presionada la perilla ~0,6 s para pasar al siguiente perfil; un aviso en pantalla (HUD) muestra el nombre y «Perfil N de M». Una pulsación corta sigue haciendo la acción de perilla presionada. También puedes cambiar desde el ícono de la barra de menús, que muestra el nombre del perfil activo, lista los perfiles y ofrece «Abrir AX18 Controller» y «Salir». Cambiar de perfil es instantáneo y no escribe al teclado.
+
+**Requisitos y límites.**
+
+- La app debe seguir abierta: con la ventana cerrada sigue corriendo en la barra de menús (solo en modo perfiles). Sin la app, los controles programados no hacen nada.
+- Requiere el permiso de Accesibilidad. Como la app tiene firma ad-hoc (no notarizada), **cada versión nueva necesita el permiso otra vez**: en Ajustes del Sistema › Privacidad y seguridad › Accesibilidad, quita AX18 Controller con «−» y agrégalo de nuevo (o apaga y enciende el interruptor). Si falta, la app muestra «DAR PERMISO».
+- Multimedia «Stop» no tiene equivalente en Mac en este modo; calculadora, correo, «mi equipo» y reproductor abren Calculadora, Mail, Finder y Música; atrás / adelante / recargar / inicio pasan a ⌘[ ⌘] ⌘R ⌘⇧H.
+- F13 y F16–F20 sin modificadores no se pueden usar como acciones en modo perfiles.
+- Si mantienes un modificador del teclado del Mac (p. ej. ⌘) mientras usas el pad, esa tecla del pad no se detecta.
+
+**Volver a CAPAS.** Elige CAPAS y pulsa ESCRIBIR. Si algún control sigue enviando F13–F20 (no asignado en el perfil de capa), la app avisa «N controles aún envían F13–F20».
+
+**Importar / exportar.** En modo PERFILES, exportar escribe la biblioteca de perfiles (`ax18-perfiles.json`); importar detecta cualquiera de los dos formatos.
+
 ### Modo captura
 
-Al lanzar el ejecutable con `-AX18Screenshot media|keys|led|log` se abre un perfil de demostración; nunca guarda a disco ni escribe al teclado (el modo `log` solo usa MODO PRUEBA). Se usó para generar las imágenes de este README, por ejemplo:
+Al lanzar el ejecutable con `-AX18Screenshot media|keys|led|log|perfiles` se abre un perfil de demostración; nunca guarda a disco ni escribe al teclado (el modo `log` solo usa MODO PRUEBA). Se usó para generar las imágenes de este README, por ejemplo:
 
 ```sh
 "dist/AX18 Controller.app/Contents/MacOS/AX18Control" -AX18Screenshot keys
@@ -160,6 +195,8 @@ La perilla no tiene luz en ningún modo.
 ## Límites conocidos
 
 - No se implementó leer la configuración actual desde el teclado (la app del fabricante tiene una rutina de lectura que no decodificamos).
+- No se conoce un comando para cambiar la capa activa del teclado (ver [Cambio de capa](docs/PROTOCOL.md#cambio-de-capa)); por eso existe el modo PERFILES.
+- El modo PERFILES necesita la app abierta y el permiso de Accesibilidad, que hay que volver a conceder tras cada actualización (firma ad-hoc).
 - Los significados de los modos de LED son observados en un equipo real, no oficiales; el firmware puede variar (ver [Modos de LED](#modos-de-led)).
 - El ícono de la app es un cuadrado a sangre; macOS 26 le aplica su propia máscara redondeada, pero en macOS 13–15 se muestra como cuadrado sin esquinas redondeadas.
 - El protocolo se verificó solo con el PID `0x8851`; el `0x8850` que acepta la app del fabricante se descartó en esta herramienta hasta verificarlo.

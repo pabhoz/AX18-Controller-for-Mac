@@ -85,6 +85,10 @@ struct Stage: View {
             .frame(width: Geo.panelWidth)
             .offset(x: Geo.panel.x, y: Geo.panel.y)
 
+            if store.softMode {
+                ProfileBar().offset(x: 20, y: 12)
+            }
+
             LogDrawer()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .padding(20)
@@ -255,9 +259,26 @@ struct WriteCluster: View {
                     .frame(maxWidth: 360, alignment: .trailing)
                     .multilineTextAlignment(.trailing)
             }
+            if store.softMode && !store.accessibilityOK {
+                HStack(spacing: 8) {
+                    Text("macOS aún no deja que la app pulse teclas por ti")
+                        .font(Theme.mono(10.5)).foregroundStyle(Theme.yellow)
+                    Chip(text: "DAR PERMISO", accent: Theme.yellow) { store.requestAccessibility() }
+                        .help("Ajustes del Sistema › Privacidad y seguridad › Accesibilidad › AX18 Controller")
+                }
+            }
             HStack(spacing: 12) {
                 if let busy = store.busy {
                     Text(busy).font(Theme.mono(11)).tracking(0.8).foregroundStyle(Theme.cyan)
+                } else if store.softMode {
+                    Text(store.changeCount > 0
+                         ? "● falta programar el teclado para los perfiles"
+                         : "✓ perfiles activos · cambios al instante")
+                        .font(Theme.mono(11)).foregroundStyle(store.changeCount > 0 ? Theme.pink : Theme.faint)
+                } else if store.bridgeLeftovers > 0 {
+                    Text("● \(store.bridgeLeftovers) controles aún envían F13–F20: asígnales una acción")
+                        .font(Theme.mono(11)).foregroundStyle(Theme.yellow)
+                        .help("Quedaron del modo perfiles en capas que este perfil no asigna; sin la app no hacen nada")
                 } else if store.changeCount > 0 {
                     Text("● \(store.changeCount) \(store.changeCount == 1 ? "cambio" : "cambios") sin escribir")
                         .font(Theme.mono(11)).foregroundStyle(Theme.pink)
@@ -265,7 +286,7 @@ struct WriteCluster: View {
                     Text("✓ el teclado tiene todo lo asignado").font(Theme.mono(11)).foregroundStyle(Theme.faint)
                 }
                 Button { store.write() } label: {
-                    Text(store.dryRun ? "VER BYTES ▸" : "ESCRIBIR ▸")
+                    Text(store.dryRun ? "VER BYTES ▸" : store.softMode ? "PROGRAMAR ▸" : "ESCRIBIR ▸")
                         .font(Theme.mono(12, .bold))
                         .tracking(1.6)
                         .foregroundStyle(Theme.bg)
@@ -278,9 +299,11 @@ struct WriteCluster: View {
                 .buttonStyle(.plain)
                 .disabled(!store.canWrite)
                 .opacity(store.canWrite ? 1 : 0.45)
-                .help(store.canWrite
-                    ? "Reescribe las capas con cambios pendientes (⌘⏎). Las teclas sin cambiar conservan lo que tengan."
-                    : "Conecta un AX18 de 3 teclas + 1 perilla para escribir")
+                .help(!store.canWrite ? "Conecta un AX18 de 3 teclas + 1 perilla para escribir"
+                    : store.softMode
+                    ? "Programa una sola vez el teclado para que cada control envíe F13, F16–F20 en las 3 capas; la app los traduce según el perfil (⌘⏎)"
+                    : "Reescribe las capas con cambios pendientes (⌘⏎). Las teclas sin cambiar conservan lo que tengan."
+                    )
             }
         }
     }
@@ -325,6 +348,36 @@ struct LogDrawer: View {
         case .save: return Theme.pink
         case .error: return Color(hex: 0xFF6B6B)
         case .info: return Theme.faint
+        }
+    }
+}
+
+/// Software mode: name and manage the active profile.
+struct ProfileBar: View {
+    @EnvironmentObject var store: AppStore
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(String(format: "PERFIL %02d/%02d", store.library.active + 1, store.library.count))
+                .font(Theme.mono(10, .semibold)).tracking(1.4)
+                .foregroundStyle(Theme.pink)
+            TextField("Nombre del perfil", text: $store.profileName)
+                .textFieldStyle(.plain)
+                .font(Theme.display(15))
+                .foregroundStyle(Theme.ink)
+                .frame(width: 200)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(Chamfer(cut: 5).fill(Theme.well))
+                .overlay(Chamfer(cut: 5).stroke(Theme.pink.opacity(0.6), lineWidth: 1))
+            Chip(text: "DUPLICAR") { store.addProfile(copying: true) }
+                .disabled(store.library.count >= ProfileLibrary.maxProfiles)
+            Chip(text: "BORRAR") { store.removeProfile() }
+                .disabled(store.library.count <= 1)
+                .opacity(store.library.count <= 1 ? 0.4 : 1)
+            Text("mantén ● la perilla: siguiente perfil")
+                .font(Theme.mono(9.5)).foregroundStyle(Theme.faint)
+                .padding(.leading, 4)
         }
     }
 }

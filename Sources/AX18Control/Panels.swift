@@ -36,7 +36,7 @@ struct EditorPanel: View {
         let action = store.action(key)
         PanelFrame(accent: Theme.pink) {
             HStack {
-                Eyebrow(text: "\(Geo.longName(key)) · capa \(store.layer)", color: Theme.pink)
+                Eyebrow(text: "\(Geo.longName(key)) · \(store.editingTitle)", color: Theme.pink)
                 Spacer()
                 if let action { Tag(text: ActionLabel.kindTag(action)) }
             }
@@ -52,7 +52,7 @@ struct EditorPanel: View {
             case .mouse: MouseGrid(key: key)
             }
             HStack(alignment: .center) {
-                Text(action == nil ? "Al escribir, esta tecla conserva lo que ya tenga el teclado." : "")
+                Text(action == nil ? (store.softMode ? "Sin acción en este perfil." : "Al escribir, esta tecla conserva lo que ya tenga el teclado.") : "")
                     .font(.system(size: 10.5)).foregroundStyle(Theme.faint)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
@@ -121,7 +121,7 @@ struct KeysEditor: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(mode == .replace ? "Pulsa la combinación…" : "Pulsa la tecla del nuevo paso…")
                             .font(Theme.mono(11)).foregroundStyle(Theme.cyan)
-                        Text(store.captureHint ?? "esc cancela")
+                        Text(store.captureHint ?? "esc cancela · ⌘⇧4 y similares: escríbelos abajo")
                             .font(Theme.mono(9)).foregroundStyle(store.captureHint == nil ? Theme.faint : Theme.pink)
                     }
                     Spacer()
@@ -136,6 +136,32 @@ struct KeysEditor: View {
                         .disabled(steps.count >= AX18.maxKeyStrokes)
                 }
             }
+            typed
+        }
+    }
+
+    /// Shortcuts macOS keeps for itself (⌘⇧3/4/5, ⌃↑…) never reach the capture: type them.
+    private var typed: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                TextField("o escribe: cmd+shift+4", text: $store.comboText)
+                    .textFieldStyle(.plain)
+                    .font(Theme.mono(11))
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(Chamfer(cut: 5).fill(Theme.well))
+                    .overlay(Chamfer(cut: 5).stroke(store.comboError == nil ? Theme.line : Theme.pink, lineWidth: 1))
+                    .onSubmit { store.applyComboText(append: false) }
+                Chip(text: "USAR") { store.applyComboText(append: false) }
+                    .help("Reemplaza la acción. Varios pasos separados por coma: cmd+space, t, enter")
+                Chip(text: "+", dashed: true) { store.applyComboText(append: true) }
+                    .help("Agregar como paso de macro")
+            }
+            Text(store.comboError ?? "Para atajos que macOS no deja capturar (⌘⇧3, ⌘⇧4, ⌘⇧5…).")
+                .font(Theme.mono(9))
+                .foregroundStyle(store.comboError == nil ? Theme.faint : Theme.pink)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -200,7 +226,7 @@ struct LEDPanel: View {
         let led = store.layerConfig.led
         PanelFrame(accent: Theme.green) {
             HStack {
-                Eyebrow(text: "LED · capa \(store.layer)", color: Theme.green)
+                Eyebrow(text: store.softMode ? "LED · todos los perfiles" : "LED · capa \(store.layer)", color: Theme.green)
                 Spacer()
                 Tag(text: "LED")
             }

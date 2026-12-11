@@ -113,6 +113,27 @@ Nuestra herramienta separa los envíos por 10 ms.
 | Clic derecho en perilla (presionar), capa 1 | `03 FD 11 01 03 00 00 00 00 00 01 00 02` |
 | LED modo 2, azul, capa 1 | `03 FE B0 01 08 00 00 00 00 00 01 00 62` |
 
+## Cambio de capa
+
+No se encontró ningún comando para cambiar la capa activa del teclado. El `SendLayer` de la app del fabricante solo cambia su propia pantalla (no envía nada al dispositivo), y `Select_PHY_Key_Layer` solo elige la capa que se está editando. En el AX18 del autor el teclado siempre se comporta como capa 1 y no se conoce un interruptor físico de capa, así que las asignaciones de las capas 2 y 3 podrían no usarse nunca. Por eso el modo PERFILES cambia de perfil por software.
+
+## Puente del modo perfiles
+
+En modo PERFILES la app escribe los mismos registros de teclado (tipo 1, un paso, sin modificadores) en las 3 capas, de modo que cada control envía una tecla de función que la app captura como atajo global:
+
+| Control | Id físico | Tecla | Usage HID |
+|---|---|---|---|
+| Tecla 1 | 1 | F13 | `0x68` |
+| Tecla 2 | 2 | F16 | `0x6B` |
+| Tecla 3 | 3 | F17 | `0x6C` |
+| Perilla, giro izquierda | 16 | F18 | `0x6D` |
+| Perilla, presionar | 17 | F19 | `0x6E` |
+| Perilla, giro derecha | 18 | F20 | `0x6F` |
+
+Se omiten F14 y F15 (macOS los usa para el brillo de pantalla) y F21–F24 (no tienen código de tecla en macOS). El LED del modo perfiles se escribe como en [Registro de LED](#registro-de-led).
+
+Ejemplo, tecla 1 en la capa 1 (F13): `03 FD 01 01 01 00 00 00 00 00 01 00 68`.
+
 ## Procedencia
 
 | Hecho | Función de la app del fabricante |

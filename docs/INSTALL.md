@@ -8,21 +8,21 @@ Desde la página de [Releases](https://github.com/pabhoz/AX18-Controller-for-Mac
 
 | Archivo | Contenido |
 |---|---|
-| `AX18-Controller-0.1.1-macOS.zip` | La app (universal: Apple Silicon + Intel; macOS 13 Ventura o superior). En macOS 13–15 el ícono se ve cuadrado, sin esquinas redondeadas. |
-| `ax18-cli-0.1.1-macOS.zip` | La CLI `ax18` (opcional). |
+| `AX18-Controller-0.2.0-macOS.zip` | La app (universal: Apple Silicon + Intel; macOS 13 Ventura o superior). En macOS 13–15 el ícono se ve cuadrado, sin esquinas redondeadas. |
+| `ax18-cli-0.2.0-macOS.zip` | La CLI `ax18` (opcional). |
 | `SHA256SUMS.txt` | Sumas de verificación. |
 
 Para verificar la descarga:
 
 ```sh
-shasum -a 256 ~/Downloads/AX18-Controller-0.1.1-macOS.zip
+shasum -a 256 ~/Downloads/AX18-Controller-0.2.0-macOS.zip
 ```
 
 Debe coincidir con:
 
 ```
-693f91eb77e2df4751c45f06aee18c76bf9010c1a0f564a1448c989a878d6b54  AX18-Controller-0.1.1-macOS.zip
-6d3ebc2fab3067b13892b76abe68141b99920198b4b269ab0df5eb314bffb8d3  ax18-cli-0.1.1-macOS.zip
+0597f12887f39d98a25934d1394b8ed112659a1add7aa629fd5b84291696e22f  AX18-Controller-0.2.0-macOS.zip
+bfb582bc0bedcb5e502435faf977e00a92bfc13028f7ca6e0ac927e824e35ec7  ax18-cli-0.2.0-macOS.zip
 ```
 
 ## Por qué hay pasos extra
@@ -55,7 +55,11 @@ Quita la marca de cuarentena de la descarga. Hazlo solo con software en el que c
 
 ## Permisos
 
-La app **no** necesita Accesibilidad ni Monitoreo de entrada (Input Monitoring): solo habla con la interfaz de configuración del teclado. No usa internet. Sus datos están en `~/Library/Application Support/AX18 Control`.
+- **Modo CAPAS:** la app **no** necesita Accesibilidad ni Monitoreo de entrada (Input Monitoring): solo habla con la interfaz de configuración del teclado.
+- **Modo PERFILES:** necesita el permiso de **Accesibilidad**, porque ejecuta las acciones del perfil activo con eventos del sistema. Concédelo en Ajustes del Sistema › Privacidad y seguridad › Accesibilidad (la app muestra «DAR PERMISO» si falta).
+- **Tras actualizar:** como la app tiene firma ad-hoc, macOS trata cada versión como una app nueva y pierde el permiso. En Accesibilidad, quita AX18 Controller con «−» y agrégalo de nuevo (o apaga y enciende el interruptor).
+
+No usa internet. Sus datos están en `~/Library/Application Support/AX18 Control`.
 
 ## Primer uso
 
@@ -77,7 +81,7 @@ Luego prueba con `ax18 info`.
 
 ## Actualizar y desinstalar
 
-- **Actualizar:** reemplaza la app en Aplicaciones por la nueva versión (puede que debas repetir los pasos de la primera apertura).
+- **Actualizar:** reemplaza la app en Aplicaciones por la nueva versión (puede que debas repetir los pasos de la primera apertura y, si usas el modo PERFILES, volver a conceder Accesibilidad; ver [Permisos](#permisos)).
 - **Desinstalar:** borra la app y, si quieres, la carpeta `~/Library/Application Support/AX18 Control`.
 
 ## Problemas frecuentes

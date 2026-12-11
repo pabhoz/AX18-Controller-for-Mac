@@ -92,7 +92,7 @@ public struct Profile: Equatable, Sendable {
 
 // MARK: - JSON
 
-private enum ActionJSON: Codable {
+enum ActionJSON: Codable {
     case one(String)
     case many([String])
 
@@ -116,7 +116,7 @@ private enum ActionJSON: Codable {
     }
 }
 
-private struct LEDJSON: Codable {
+struct LEDJSON: Codable {
     var mode: UInt8
     var color: String
 }
@@ -134,14 +134,54 @@ public enum ProfileError: Error, CustomStringConvertible {
     case unknownControl(String)
     case unknownColor(String)
     case action(control: String, layer: Int, underlying: Error)
+    case profileAction(control: String, profile: String, underlying: Error)
 
     public var description: String {
         switch self {
         case .unknownControl(let c): return "control desconocido: \"\(c)\" (usa key1, key2, key3, knob_left, knob_press, knob_right)"
         case .unknownColor(let c): return "color LED desconocido: \"\(c)\""
         case .action(let c, let l, let e): return "capa \(l), \(c): \(e)"
+        case .profileAction(let c, let p, let e): return "perfil «\(p)», \(c): \(e)"
         }
     }
+}
+
+// Shared by the layer profile and the software profile library.
+
+func encodeBindings(_ bindings: [PhysicalKey: Action]) -> [String: ActionJSON] {
+    var keys: [String: ActionJSON] = [:]
+    for (k, a) in bindings {
+        let f = ActionSyntax.format(a)
+        if case .keys(let s) = a, s.count > 1 { keys[k.configName] = .many(f) } else { keys[k.configName] = .one(f[0]) }
+    }
+    return keys
+}
+
+func decodeBindings(_ keys: [String: ActionJSON]?, wrap: (String, Error) -> Error) throws -> [PhysicalKey: Action] {
+    var out: [PhysicalKey: Action] = [:]
+    for (name, value) in keys ?? [:] {
+        guard let key = PhysicalKey(configName: name) else { throw ProfileError.unknownControl(name) }
+        do {
+            switch value {
+            case .one(let s): out[key] = try ActionSyntax.parse(s)
+            case .many(let seq): out[key] = try ActionSyntax.parse(sequence: seq)
+            }
+        } catch {
+            throw wrap(name, error)
+        }
+    }
+    return out
+}
+
+func decodeLED(_ led: LEDJSON?) throws -> LEDSetting? {
+    guard let led else { return nil }
+    guard let color = LEDColor(syntaxName: led.color) else { throw ProfileError.unknownColor(led.color) }
+    guard LEDSetting.modes.contains(led.mode) else { throw ProtocolError.invalidLEDMode(led.mode) }
+    return LEDSetting(mode: led.mode, color: color)
+}
+
+func encodeLED(_ led: LEDSetting?) -> LEDJSON? {
+    led.map { LEDJSON(mode: $0.mode, color: $0.color.syntaxName) }
 }
 
 public extension Profile {
@@ -150,22 +190,8 @@ public extension Profile {
         var p = Profile()
         for (i, layer) in doc.layers.prefix(3).enumerated() {
             var cfg = LayerConfig()
-            if let led = layer.led {
-                guard let color = LEDColor(syntaxName: led.color) else { throw ProfileError.unknownColor(led.color) }
-                guard LEDSetting.modes.contains(led.mode) else { throw ProtocolError.invalidLEDMode(led.mode) }
-                cfg.led = LEDSetting(mode: led.mode, color: color)
-            }
-            for (name, value) in layer.keys ?? [:] {
-                guard let key = PhysicalKey(configName: name) else { throw ProfileError.unknownControl(name) }
-                do {
-                    switch value {
-                    case .one(let s): cfg.bindings[key] = try ActionSyntax.parse(s)
-                    case .many(let seq): cfg.bindings[key] = try ActionSyntax.parse(sequence: seq)
-                    }
-                } catch {
-                    throw ProfileError.action(control: name, layer: i + 1, underlying: error)
-                }
-            }
+            cfg.led = try decodeLED(layer.led)
+            cfg.bindings = try decodeBindings(layer.keys) { ProfileError.action(control: $0, layer: i + 1, underlying: $1) }
             p.layers[i] = cfg
         }
         self = p
@@ -178,14 +204,7 @@ public extension Profile {
     }
 
     func jsonData() throws -> Data {
-        let doc = ProfileJSON(layers: layers.map { cfg in
-            var keys: [String: ActionJSON] = [:]
-            for (k, a) in cfg.bindings {
-                let f = ActionSyntax.format(a)
-                if case .keys(let s) = a, s.count > 1 { keys[k.configName] = .many(f) } else { keys[k.configName] = .one(f[0]) }
-            }
-            return LayerJSON(led: cfg.led.map { LEDJSON(mode: $0.mode, color: $0.color.syntaxName) }, keys: keys)
-        })
+        let doc = ProfileJSON(layers: layers.map { LayerJSON(led: encodeLED($0.led), keys: encodeBindings($0.bindings)) })
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         return try enc.encode(doc)

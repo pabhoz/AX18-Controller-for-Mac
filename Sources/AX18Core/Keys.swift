@@ -232,4 +232,17 @@ public enum MacKeyCode {
         117: 0x4C, 118: 0x3D, 119: 0x4D, 120: 0x3B, 121: 0x4E, 122: 0x3A, 123: 0x50, 124: 0x4F,
         125: 0x51, 126: 0x52,
     ]
+
+    /// HID usage → macOS virtual key code (inverse of `toUsage`).
+    public static let fromUsage: [UInt8: UInt16] = {
+        var m: [UInt8: UInt16] = [:]
+        for (code, usage) in toUsage where m[usage] == nil || code < m[usage]! { m[usage] = code }
+        return m
+    }()
+
+    /// macOS key codes of the modifier keys, in the order they are pressed.
+    public static let modifierKeys: [(flag: Modifiers, code: UInt16)] = [
+        (.ctrl, 59), (.alt, 58), (.shift, 56), (.cmd, 55),
+        (.rightCtrl, 62), (.rightAlt, 61), (.rightShift, 60), (.rightCmd, 54),
+    ]
 }
