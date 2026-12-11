@@ -165,6 +165,25 @@ public extension MouseAction {
     }
 }
 
+public extension LEDSetting {
+    /// What each mode did on a real AX18 (PID 0x8851), observed by hand on 2026-12-10.
+    /// The vendor app only calls them "LED Mode0..5". The knob has no light in any mode.
+    static func modeLabel(_ mode: UInt8) -> String {
+        switch mode {
+        case 0: return "Apagado"
+        case 1: return "Al pulsar"
+        case 2: return "Al pulsar"
+        case 3: return "Al pulsar + respira"
+        case 4: return "Fijo, color"
+        case 5: return "Fijo, blanco"
+        default: return "Modo \(mode)"
+        }
+    }
+
+    /// Mode 5 is always white; the colour only matters in the other modes.
+    static func usesColor(_ mode: UInt8) -> Bool { mode != 5 }
+}
+
 public extension LEDColor {
     var syntaxName: String {
         switch self {

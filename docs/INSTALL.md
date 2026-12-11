@@ -8,21 +8,21 @@ Desde la página de [Releases](https://github.com/pabhoz/AX18-Controller-for-Mac
 
 | Archivo | Contenido |
 |---|---|
-| `AX18-Controller-0.1.0-macOS.zip` | La app (universal: Apple Silicon + Intel; macOS 13 Ventura o superior). |
-| `ax18-cli-0.1.0-macOS.zip` | La CLI `ax18` (opcional). |
+| `AX18-Controller-0.1.1-macOS.zip` | La app (universal: Apple Silicon + Intel; macOS 13 Ventura o superior). En macOS 13–15 el ícono se ve cuadrado, sin esquinas redondeadas. |
+| `ax18-cli-0.1.1-macOS.zip` | La CLI `ax18` (opcional). |
 | `SHA256SUMS.txt` | Sumas de verificación. |
 
 Para verificar la descarga:
 
 ```sh
-shasum -a 256 ~/Downloads/AX18-Controller-0.1.0-macOS.zip
+shasum -a 256 ~/Downloads/AX18-Controller-0.1.1-macOS.zip
 ```
 
 Debe coincidir con:
 
 ```
-185ae7562c5ef40a82e67c65616556c65eada1b50a42776916267f426e611aad  AX18-Controller-0.1.0-macOS.zip
-77de46c69d742432f4a7190413978643b703f139ef01008ee18c803b85ec7c7b  ax18-cli-0.1.0-macOS.zip
+693f91eb77e2df4751c45f06aee18c76bf9010c1a0f564a1448c989a878d6b54  AX18-Controller-0.1.1-macOS.zip
+6d3ebc2fab3067b13892b76abe68141b99920198b4b269ab0df5eb314bffb8d3  ax18-cli-0.1.1-macOS.zip
 ```
 
 ## Por qué hay pasos extra

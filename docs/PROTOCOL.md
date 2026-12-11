@@ -84,6 +84,19 @@ Los ids de la perilla provienen de los ids del `QButtonGroup` de la app del fabr
 
 Colores: 1 rojo, 2 naranja, 3 amarillo, 4 verde, 5 cian, 6 azul, 7 morado. Modos 0–5 (etiquetas del fabricante «LED Mode0..5»). Si no se elige color, la app del fabricante usa 5.
 
+Comportamiento de cada modo, observado en un AX18 real (no oficial; el firmware puede variar):
+
+| Modo | Observado |
+|---|---|
+| 0 | Apagado (supuesto; las teclas quedan sin luz). |
+| 1 | Al pulsar: la tecla se enciende al pulsarla. |
+| 2 | Al pulsar: mismo comportamiento observado que el 1. |
+| 3 | Al pulsar + respira: se enciende al pulsar y parece «respirar». |
+| 4 | Fijo, color: siempre encendida con el color elegido. |
+| 5 | Fijo, blanco: siempre encendida en blanco (el color se ignora). |
+
+La perilla no tiene luz en ningún modo.
+
 ## Secuencia de escritura por capa
 
 1. Por cada slot modificado, en orden ascendente (el LED es el slot 0), enviar su registro.

@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.png" alt="Logo de AX18 Controller" width="128"></p>
+
 # AX18 Controller for Mac
 
 Herramienta local para macOS que programa el mini teclado macro **EnergyFort AX18** (3 teclas + 1 perilla giratoria, USB VID `0x514C`, PID `0x8851`; la herramienta acepta solo ese PID). Incluye una app SwiftUI, **AX18 Controller** (bundle `dist/AX18 Controller.app`), y una CLI, `ax18`. La carpeta de datos guardados sigue siendo `~/Library/Application Support/AX18 Control`. Las asignaciones se guardan en el propio teclado, así que no hace falta que ningún software siga corriendo después de programarlo.
@@ -18,7 +20,7 @@ Tecla 3 con una macro de 6 pasos (⌘ espacio, t, e, r, m, ⏎) que abre Termina
 
 ![Panel LED](docs/images/led.png)
 
-Capa 2 con atajos de deshacer/zoom y el panel LED (modo 1, morado).
+Capa 2 con atajos de deshacer/zoom y el panel LED con la lista de modos con nombre (modo 1, «Al pulsar», morado).
 
 ![Registro USB](docs/images/log.png)
 
@@ -50,7 +52,7 @@ Genera `dist/AX18 Controller.app` (binario universal, firma ad-hoc, solo para us
 Para preparar una versión publicable:
 
 ```sh
-VERSION=0.1.0 ./scripts/package-release.sh
+VERSION=0.1.1 ./scripts/package-release.sh
 ```
 
 Compila la app universal, ejecuta `ax18-checks` y deja en `dist/` los dos zips y `SHA256SUMS.txt`.
@@ -70,7 +72,7 @@ swift run ax18 info
   - **TECLA:** captura una combinación (Esc cancela la captura; para asignar Escape, pon `"esc"` en un perfil importado; las teclas no soportadas muestran una pista). **+ PASO** agrega pasos para macros (hasta 20). Los chips de modificadores actúan sobre el último paso.
   - **MEDIA:** teclas multimedia.
   - **MOUSE:** clics y rueda.
-- **LED:** botón al final del carril (modo 0–5, 7 colores). El significado de cada modo depende del firmware. «NO CAMBIAR LA LUZ» deja el LED como esté.
+- **LED:** botón al final del carril (modo 0–5, 7 colores). El panel lista los modos como «N · NOMBRE» en una sola columna (significados en [Modos de LED](#modos-de-led)). «NO CAMBIAR LA LUZ» deja el LED como esté; el perfil inicial de la primera ejecución tampoco toca el LED.
 - **Sin asignar = no cambiar:** no se decodificó ningún comando para borrar un slot (los botones de borrar del fabricante solo ponen en cero su copia en memoria). Por eso un control sin acción nunca se envía y conserva lo que el teclado ya tenga. El botón del editor es «NO CAMBIAR ESTA TECLA».
 - **MODO PRUEBA:** muestra los bytes en «REGISTRO USB» sin enviarlos.
 - **ESCRIBIR:** reescribe solo las capas con slots pendientes (todos los registros asignados de esas capas, más el guardado), ~1 s por capa. «N cambios sin escribir» cuenta solo los slots/LED asignados cuyo valor difiere de lo último que escribió esta app (guardado por slot en `~/Library/Application Support/AX18 Control/written.json`). Si no hay nada pendiente: «✓ el teclado tiene todo lo asignado».
@@ -103,8 +105,7 @@ Ejemplo completo en [`examples/perfil-ejemplo.json`](examples/perfil-ejemplo.jso
 
 ```json
 { "layers": [
-  { "led": { "mode": 2, "color": "blue" },
-    "keys": { "key1": "cmd+c", "key2": "cmd+v", "key3": ["cmd+space", "t", "e", "r", "m", "enter"],
+  { "keys": { "key1": "cmd+c", "key2": "cmd+v", "key3": ["cmd+space", "t", "e", "r", "m", "enter"],
               "knob_left": "media:voldown", "knob_press": "media:mute", "knob_right": "media:volup" } },
   { "keys": { "knob_press": "mouse:left" } },
   {}
@@ -123,7 +124,22 @@ Ejemplo completo en [`examples/perfil-ejemplo.json`](examples/perfil-ejemplo.jso
 | Media | `media:<nombre>`: `playpause next prev stop mute volup voldown brightup brightdown calculator email mycomputer mediaselect home back forward refresh`, o `media:0xNNNN` (solo `0x0001`–`0x02FF`, el rango consumer del descriptor HID del dispositivo). Se toleran espacios tras `media:` / `mouse:`. |
 | Mouse | `mouse:left`, `right`, `middle`, `wheelup`, `wheeldown`, `ctrl+wheelup`, `ctrl+wheeldown`, `shift+wheelup`, `shift+wheeldown`, `alt+wheelup`, `alt+wheeldown`. |
 
-**LED:** colores `red orange yellow green cyan blue purple`; modos 0–5.
+**LED:** opcional por capa, por ejemplo `"led": { "mode": 4, "color": "blue" }`. Colores `red orange yellow green cyan blue purple`; modos 0–5. Si no pones `led`, la capa deja el LED como esté («no cambiar»). El perfil inicial y `examples/perfil-ejemplo.json` no definen LED.
+
+### Modos de LED
+
+Significados **observados en un AX18 real**; no son oficiales y el firmware puede variar. `ax18 keys` imprime estos mismos nombres.
+
+| Modo | Nombre | Comportamiento observado |
+|---|---|---|
+| 0 | Apagado | Las teclas quedan sin luz (supuesto). |
+| 1 | Al pulsar | La tecla se enciende al pulsarla. |
+| 2 | Al pulsar | Mismo comportamiento observado que el modo 1. |
+| 3 | Al pulsar + respira | Se enciende al pulsar y parece «respirar». |
+| 4 | Fijo, color | Siempre encendida con el color elegido. |
+| 5 | Fijo, blanco | Siempre encendida en blanco (el color se ignora). |
+
+La perilla no tiene luz en ningún modo.
 
 ## Validación
 
@@ -144,7 +160,8 @@ Ejemplo completo en [`examples/perfil-ejemplo.json`](examples/perfil-ejemplo.jso
 ## Límites conocidos
 
 - No se implementó leer la configuración actual desde el teclado (la app del fabricante tiene una rutina de lectura que no decodificamos).
-- El significado de los modos de LED no está verificado.
+- Los significados de los modos de LED son observados en un equipo real, no oficiales; el firmware puede variar (ver [Modos de LED](#modos-de-led)).
+- El ícono de la app es un cuadrado a sangre; macOS 26 le aplica su propia máscara redondeada, pero en macOS 13–15 se muestra como cuadrado sin esquinas redondeadas.
 - El protocolo se verificó solo con el PID `0x8851`; el `0x8850` que acepta la app del fabricante se descartó en esta herramienta hasta verificarlo.
 - No existe borrado de slots: lo ya guardado en el teclado solo se sobrescribe asignando otra acción.
 - El modo «macro con retardo» (tipo 5) de la app del fabricante no se decodificó.
@@ -152,6 +169,10 @@ Ejemplo completo en [`examples/perfil-ejemplo.json`](examples/perfil-ejemplo.jso
 ## Licencia
 
 GPL-3.0. Consulta [`LICENSE`](LICENSE).
+
+## Créditos
+
+El logo (`assets/logo.png`) y el ícono de la app (`assets/AppIcon.png`) se generaron con la generación de imágenes de OpenAI Codex a partir de un diseño elegido por el autor.
 
 ## Aviso
 

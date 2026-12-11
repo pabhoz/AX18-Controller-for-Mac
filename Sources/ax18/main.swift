@@ -81,7 +81,8 @@ case "keys":
     print("modificadores: " + Modifiers.table.map(\.name).joined(separator: " "))
     print("media:       " + MediaTable.items.map { "media:\($0.name)" }.joined(separator: " "))
     print("mouse:       " + MouseAction.allCases.map { "mouse:\($0.syntaxName)" }.joined(separator: " "))
-    print("led colores: " + LEDColor.allCases.map(\.syntaxName).joined(separator: " ") + " · modos 0-5")
+    print("led colores: " + LEDColor.allCases.map(\.syntaxName).joined(separator: " "))
+    print("led modos:   " + LEDSetting.modes.map { "\($0)=\(LEDSetting.modeLabel($0))" }.joined(separator: ", "))
 
 default:
     print("""

@@ -204,16 +204,20 @@ struct LEDPanel: View {
                 Spacer()
                 Tag(text: "LED")
             }
-            Text(led.map { "Modo \($0.mode) · \($0.color.label)" } ?? "Sin cambiar")
+            Text(led.map { title($0) } ?? "Sin cambiar")
                 .font(Theme.display(21))
                 .foregroundStyle(led == nil ? Theme.faint : Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Eyebrow(text: "Modo")
-            HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 6) {
                 ForEach(LEDSetting.modes, id: \.self) { m in
-                    Chip(text: "\(m)", on: led?.mode == m, accent: Theme.green) { store.setLED(mode: m) }
+                    Chip(text: "\(m) · \(LEDSetting.modeLabel(m).uppercased())", on: led?.mode == m, accent: Theme.green) {
+                        store.setLED(mode: m)
+                    }
                 }
             }
-            Eyebrow(text: "Color")
+            Eyebrow(text: LEDSetting.usesColor(led?.mode ?? 1) ? "Color" : "Color (el modo 5 siempre es blanco)")
             HStack(spacing: 8) {
                 ForEach(LEDColor.allCases, id: \.self) { c in
                     Button { store.setLED(color: c) } label: {
@@ -227,7 +231,7 @@ struct LEDPanel: View {
                     .help(c.label)
                 }
             }
-            Text("El significado de cada modo depende del firmware; prueba y mira el teclado. Sin configurar, el teclado conserva su luz actual.")
+            Text("Modos observados en un AX18 real; la perilla no tiene luz. Sin configurar, el teclado conserva su luz actual.")
                 .font(.system(size: 11)).foregroundStyle(Theme.faint)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
@@ -237,6 +241,11 @@ struct LEDPanel: View {
                     .opacity(led == nil ? 0.4 : 1)
             }
         }
+    }
+
+    private func title(_ led: LEDSetting) -> String {
+        let mode = LEDSetting.modeLabel(led.mode)
+        return LEDSetting.usesColor(led.mode) && led.mode != 0 ? "\(mode) · \(led.color.label)" : mode
     }
 }
 

@@ -1,18 +1,23 @@
 {
   "layers": [
     {
-      "led": { "mode": 2, "color": "blue" },
       "keys": {
         "key1": "cmd+c",
         "key2": "cmd+v",
-        "key3": ["cmd+space", "t", "e", "r", "m", "enter"],
+        "key3": [
+          "cmd+space",
+          "t",
+          "e",
+          "r",
+          "m",
+          "enter"
+        ],
         "knob_left": "media:voldown",
         "knob_press": "media:mute",
         "knob_right": "media:volup"
       }
     },
     {
-      "led": { "mode": 1, "color": "cyan" },
       "keys": {
         "key1": "cmd+z",
         "key2": "cmd+shift+z",

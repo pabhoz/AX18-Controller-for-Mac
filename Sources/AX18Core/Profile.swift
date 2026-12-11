@@ -77,13 +77,15 @@ public struct Profile: Equatable, Sendable {
         AX18.layers.filter { !self[$0].bindings.isEmpty || self[$0].led != nil }
     }
 
+    /// First-run profile. It leaves the LED alone (nil = "no cambiar"): LED mode meanings are
+    /// firmware-specific and a default mode turned off the per-key lights on a real AX18.
     public static let starter: Profile = {
         func a(_ s: String) -> Action { try! ActionSyntax.parse(s) }
         var p = Profile()
         p[1] = LayerConfig(bindings: [
             .key1: a("cmd+c"), .key2: a("cmd+v"), .key3: a("media:playpause"),
             .knobLeft: a("media:voldown"), .knobPress: a("media:mute"), .knobRight: a("media:volup"),
-        ], led: LEDSetting(mode: 2, color: .blue))
+        ])
         return p
     }()
 }

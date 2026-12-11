@@ -136,6 +136,8 @@ check(DeviceLayout(reply: [0x03, 0xFB, 0x04, 0x01])?.isSupported == false, "4+1 
 check(DeviceLayout(reply: [0x03, 0xFC, 0x03, 0x01]) == nil, "non-FB reply ignored")
 check(DeviceLayout(reply: [0x01, 0x00, 0x00, 0x00]) == nil, "keyboard report ignored")
 check(AX18.productIDs == [0x8851], "only the verified PID")
+// The first-run profile must not touch the LED (a default mode switched off the key lights).
+check(Profile.starter.layers.allSatisfy { $0.led == nil }, "starter leaves the LED alone")
 // Persistence guard.
 check(Profile.starter.roundTrips, "starter round-trips")
 check(profile.roundTrips, "parsed profile round-trips")
